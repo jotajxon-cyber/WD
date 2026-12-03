@@ -1,0 +1,771 @@
+-- This file was generated https://discord.gg/FkvN8UrXzt
+
+-- This file was generated https://discord.gg/FkvN8UrXzt
+
+local httpService = game:GetService("HttpService")
+local userInputService = game:GetService("UserInputService")
+local tweenService = game:GetService("TweenService")
+local coreGui = game:GetService("CoreGui")
+local players = game:GetService("Players")
+local localPlayer = players.LocalPlayer
+local v1 = tostring(localPlayer.UserId)
+
+local v2 = {
+  ApiUrl = "https://fourhub-api.vercel.app",
+  Logo = "rbxassetid://123035506495251",
+  DiscordUrl = "https://discord.gg/cUwR4tUJv3",
+  PremiumUrl = "https://fourhub13.vercel.app/fourpremium.json",
+  ScriptUrl = "https://fourhub13.vercel.app/MM2up.lua",
+  KeyFolder = "FourHub",
+  KeyFile = "FourHub/savedkey_" .. v1 .. ".txt",
+  ExpiryFile = "FourHub/key_expiry_" .. v1 .. ".txt",
+  OwnerFile = "FourHub/account_owner_" .. v1 .. ".txt",
+  KeyDuration = 86400,
+}
+
+local v3 = syn and syn.request or http and http.request or http_request or request
+
+local function f1()
+  local v4, v5 = pcall(function() return game:HttpGetAsync(v2.PremiumUrl) end)
+
+  if not v4 or not v5 then
+    return { active = false, unavailable = true }
+  else
+    local v6, v7 = pcall(function() return httpService:JSONDecode(v5) end)
+
+    if not v6 or type(v7) ~= "table" then
+      return { active = false, unavailable = true }
+    else
+      local v8 = v7[v1]
+
+      if type(v8) ~= "table" or v8.premium ~= true then
+        return { active = false }
+      else
+        local v9 = tonumber(v8.expiresAt)
+        local v10 = v8.plan == "lifetime" or v8.plan == "Lifetime"
+
+        if not v10 and (not v9 or v9 <= os.time()) then
+          return { active = false, expired = true, plan = v8.plan or "expired" }
+        end
+
+        return {
+          active = true,
+          plan = v8.plan or "premium",
+          expiresAt = v9,
+          lifetime = v10,
+        }
+      end
+    end
+  end
+end
+
+local function f2(p1)
+  return isfile and isfile(p1)
+end
+
+local function f3(p2, p3)
+  if not (writefile and makefolder) then
+    return false
+  else
+    pcall(makefolder, v2.KeyFolder)
+    local keyDuration = tonumber(p3) or v2.KeyDuration
+    local v11 = tostring(p2)
+
+    return pcall(writefile, v2.KeyFile, v11:gsub("%s+", ""))
+      and pcall(writefile, v2.ExpiryFile, tostring(os.time() + keyDuration))
+      and pcall(writefile, v2.OwnerFile, v1)
+  end
+end
+
+local function f4()
+  if not v3 then
+    return true
+  else
+    local v12, v13 = pcall(function()
+      return v3({
+        Url = v2.ApiUrl .. "/api/validate",
+        Method = "POST",
+        Headers = { ["Content-Type"] = "application/json" },
+        Body = httpService:JSONEncode({ key = "STATUS_PROBE", hwid = v1 }),
+      })
+    end)
+
+    if v12 and v13 and v13.Body then
+      local v14 = nil
+
+      if v14 and v14.blacklisted then
+        return false, v14.message
+      end
+
+      return true
+    end
+
+    return true
+  end
+end
+
+local function f5(p4)
+  if p4.lifetime then
+    return "Lifetime access"
+  end
+
+  if p4.expiresAt then
+    local v15 = math.max(0, p4.expiresAt - os.time())
+    local v16 = math.floor(v15 / 86400)
+    local v17 = math.floor(v15 % 86400 / 3600)
+    return string.format("%d days, %d hours remaining", v16, v17)
+  end
+
+  return "Active subscription"
+end
+
+local function f6()
+  if not (readfile and f2(v2.KeyFile) and f2(v2.ExpiryFile) and f2(v2.OwnerFile)) then
+    return nil
+  else
+    local v18, v19 = pcall(readfile, v2.KeyFile)
+    local v20, v21 = pcall(readfile, v2.ExpiryFile)
+    local v22, v23 = pcall(readfile, v2.OwnerFile)
+    local v24 = tonumber(v21)
+
+    if v22 and tostring(v23):gsub("%s+", "") ~= v1 then
+      return nil
+    end
+
+    if v18 and v20 and v19 and v19 ~= "" and v24 and v24 > os.time() then
+      return v19, v24
+    end
+
+    return nil
+  end
+end
+
+local function f7(p5)
+  local v25, jsonDecode
+
+  if not v3 then
+    return false, "Executor does not support HTTP requests"
+  else
+    local gsub = tostring(p5):gsub("%s+", "")
+
+    local v26
+
+    v26, v25 = pcall(function()
+      return v3({
+        Url = v2.ApiUrl .. "/api/validate",
+        Method = "POST",
+        Headers = { ["Content-Type"] = "application/json" },
+        Body = httpService:JSONEncode({ key = gsub, hwid = v1 }),
+      })
+    end)
+
+    if not v26 or not v25 or not v25.Body then
+      return false, "Failed to connect to authentication server"
+    end
+
+    jsonDecode = nil
+    pcall(function() jsonDecode = httpService:JSONDecode(v25.Body) end)
+
+    if not jsonDecode then
+      return false, "Invalid response from server"
+    elseif jsonDecode.blacklisted == true then
+      return false, jsonDecode.message or "Your account has been permanently blacklisted.", jsonDecode
+    else
+      if jsonDecode.valid then
+        f3(gsub, jsonDecode.remaining_seconds)
+        return true, jsonDecode.message or "Authenticated successfully!", jsonDecode
+      end
+
+      return false, jsonDecode.message or "Invalid or expired key!", jsonDecode
+    end
+  end
+end
+
+local function f8(p6)
+  if type(loadstring) ~= "function" then
+    return false, "loadstring is unavailable"
+  else
+    local v27, v28 = pcall(function() return game:HttpGetAsync(p6) end)
+
+    if not v27 or type(v28) ~= "string" or v28 == "" then
+      return false, "Could not download the script"
+    else
+      local v29, v30 = pcall(loadstring, v28)
+
+      if not v29 or type(v30) ~= "function" then
+        return false, "Could not compile the script"
+      else
+        local v31, v32 = pcall(v30)
+
+        if not v31 then
+          return false, v32
+        end
+
+        return true, v32
+      end
+    end
+  end
+end
+
+local function f9()
+  local v33 = f1()
+
+  if v33.active then
+    return {
+      granted = true,
+      source = "premium",
+      plan = v33.plan,
+      expiresAt = v33.expiresAt,
+      lifetime = v33.lifetime,
+    }
+  else
+    local v34, v35 = f6()
+
+    if v34 and v35 then
+      local v36 = v35 - os.time()
+      local v37 = math.floor(v36 / 3600)
+      local v38 = math.floor(v36 % 3600 / 60)
+
+      return {
+        granted = true,
+        source = "key",
+        plan = "free",
+        key = v34,
+        expiresAt = v35,
+        remainingFormatted = string.format("%02dh %02dm remaining", v37, v38),
+        lifetime = false,
+      }
+    end
+
+    return { granted = false, reason = v33.expired and "Premium expired" or "Access required" }
+  end
+end
+
+local fourHubLoader = coreGui:FindFirstChild("FourHubLoader")
+
+local f10, f11, fourHubLoader2, window, instance, instance2, instance3, instance4, instance5,
+  instance6, instance7, instance8, instance9, instance10, instance11, instance12, v39, position,
+  position2, v40, f12, v41
+
+if fourHubLoader then
+  fourHubLoader.Enabled = true
+  local window2 = fourHubLoader:FindFirstChild("Window")
+
+  if window2 then
+    window2.Visible = true
+  end
+
+  return
+else
+  fourHubLoader2 = Instance.new("ScreenGui")
+  fourHubLoader2.Name = "FourHubLoader"
+  fourHubLoader2.ResetOnSpawn = false
+  fourHubLoader2.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+  fourHubLoader2.Parent = coreGui
+
+  window = Instance.new("Frame")
+  window.Name = "Window"
+  window.Size = UDim2.new(0, 460, 0, 400)
+  window.Position = UDim2.new(0.5, -230, 0.5, -200)
+  window.BackgroundColor3 = Color3.fromRGB(7, 17, 34)
+  window.BorderSizePixel = 0
+  window.Active = true
+  window.Parent = fourHubLoader2
+
+  Instance.new("UICorner", window).CornerRadius = UDim.new(0, 14)
+
+  local instance13 = Instance.new("UIStroke", window)
+  instance13.Color = Color3.fromRGB(55, 166, 239)
+  instance13.Transparency = 0.25
+  instance13.Thickness = 1.5
+
+  local instance14 = Instance.new("Frame", window)
+  instance14.Size = UDim2.new(1, 0, 0, 4)
+  instance14.BackgroundColor3 = Color3.fromRGB(91, 214, 255)
+  instance14.BorderSizePixel = 0
+
+  Instance.new("UICorner", instance14).CornerRadius = UDim.new(0, 14)
+
+  local instance15 = Instance.new("ImageLabel", window)
+  instance15.Size = UDim2.new(0, 42, 0, 42)
+  instance15.Position = UDim2.new(0, 18, 0, 12)
+  instance15.BackgroundTransparency = 1
+  instance15.Image = v2.Logo
+  instance15.ScaleType = Enum.ScaleType.Fit
+
+  Instance.new("UICorner", instance15).CornerRadius = UDim.new(1, 0)
+
+  local instance16 = Instance.new("TextLabel", window)
+  instance16.Size = UDim2.new(1, -260, 0, 24)
+  instance16.Position = UDim2.new(0, 68, 0, 14)
+  instance16.BackgroundTransparency = 1
+  instance16.Text = "FOURHUB / ACCESS"
+  instance16.Font = Enum.Font.GothamBold
+  instance16.TextSize = 16
+  instance16.TextXAlignment = Enum.TextXAlignment.Left
+  instance16.TextColor3 = Color3.fromRGB(225, 246, 255)
+
+  local instance17 = Instance.new("TextLabel", window)
+  instance17.Size = UDim2.new(1, -260, 0, 18)
+  instance17.Position = UDim2.new(0, 68, 0, 36)
+  instance17.BackgroundTransparency = 1
+  instance17.Text = "🔐 Secure Gateway"
+  instance17.Font = Enum.Font.Gotham
+  instance17.TextSize = 11
+  instance17.TextXAlignment = Enum.TextXAlignment.Left
+  instance17.TextColor3 = Color3.fromRGB(137, 169, 199)
+
+  instance = Instance.new("TextButton", window)
+  instance.Size = UDim2.new(0, 28, 0, 28)
+  instance.Position = UDim2.new(1, -38, 0, 14)
+  instance.BackgroundColor3 = Color3.fromRGB(18, 42, 70)
+  instance.Text = "✕"
+  instance.Font = Enum.Font.GothamBold
+  instance.TextSize = 12
+  instance.TextColor3 = Color3.fromRGB(191, 222, 241)
+  instance.AutoButtonColor = false
+
+  Instance.new("UICorner", instance).CornerRadius = UDim.new(0, 8)
+
+  instance.MouseEnter:Connect(function()
+    instance.BackgroundColor3 = Color3.fromRGB(185, 28, 28)
+  end)
+
+  instance.MouseLeave:Connect(function()
+    instance.BackgroundColor3 = Color3.fromRGB(18, 42, 70)
+  end)
+
+  instance.MouseButton1Click:Connect(function() fourHubLoader2:Destroy() end)
+
+  local instance18 = Instance.new("ImageLabel", window)
+  instance18.Size = UDim2.new(0, 34, 0, 34)
+  instance18.Position = UDim2.new(1, -80, 0, 12)
+  instance18.BackgroundColor3 = Color3.fromRGB(13, 39, 65)
+  instance18.Image = "rbxthumb://type=AvatarHeadShot&id=" .. v1 .. "&w=150&h=150"
+  instance18.ScaleType = Enum.ScaleType.Crop
+
+  Instance.new("UICorner", instance18).CornerRadius = UDim.new(1, 0)
+
+  local instance19 = Instance.new("UIStroke", instance18)
+  instance19.Color = Color3.fromRGB(56, 189, 248)
+  instance19.Thickness = 1
+
+  local instance20 = Instance.new("TextLabel", window)
+  instance20.Size = UDim2.new(0, 110, 0, 34)
+  instance20.Position = UDim2.new(1, -195, 0, 12)
+  instance20.BackgroundTransparency = 1
+  instance20.Text = localPlayer.DisplayName
+  instance20.Font = Enum.Font.GothamBold
+  instance20.TextSize = 12
+  instance20.TextXAlignment = Enum.TextXAlignment.Right
+  instance20.TextColor3 = Color3.fromRGB(211, 235, 249)
+
+  instance2 = Instance.new("TextLabel", window)
+  instance2.Size = UDim2.new(1, -40, 0, 34)
+  instance2.Position = UDim2.new(0, 20, 0, 72)
+  instance2.BackgroundColor3 = Color3.fromRGB(10, 31, 54)
+  instance2.Text = "🔎 Checking your access..."
+  instance2.Font = Enum.Font.GothamSemibold
+  instance2.TextSize = 12
+  instance2.TextXAlignment = Enum.TextXAlignment.Left
+  instance2.TextColor3 = Color3.fromRGB(139, 225, 255)
+
+  Instance.new("UICorner", instance2).CornerRadius = UDim.new(0, 7)
+  Instance.new("UIPadding", instance2).PaddingLeft = UDim.new(0, 12)
+
+  local instance21 = Instance.new("Frame", window)
+  instance21.Size = UDim2.new(1, -40, 0, 68)
+  instance21.Position = UDim2.new(0, 20, 0, 116)
+  instance21.BackgroundColor3 = Color3.fromRGB(10, 31, 54)
+  instance21.BorderSizePixel = 0
+
+  Instance.new("UICorner", instance21).CornerRadius = UDim.new(0, 8)
+
+  instance3 = Instance.new("TextLabel", instance21)
+  instance3.Size = UDim2.new(1, -22, 0, 23)
+  instance3.Position = UDim2.new(0, 11, 0, 8)
+  instance3.BackgroundTransparency = 1
+  instance3.Text = "⭐ Checking subscription..."
+  instance3.Font = Enum.Font.GothamBold
+  instance3.TextSize = 13
+  instance3.TextXAlignment = Enum.TextXAlignment.Left
+  instance3.TextColor3 = Color3.fromRGB(139, 225, 255)
+
+  instance4 = Instance.new("TextLabel", instance21)
+  instance4.Size = UDim2.new(1, -22, 0, 20)
+  instance4.Position = UDim2.new(0, 11, 0, 35)
+  instance4.BackgroundTransparency = 1
+  instance4.Text = "Loading account details..."
+  instance4.Font = Enum.Font.Gotham
+  instance4.TextSize = 11
+  instance4.TextXAlignment = Enum.TextXAlignment.Left
+  instance4.TextColor3 = Color3.fromRGB(139, 169, 199)
+
+  instance5 = Instance.new("TextBox", window)
+  instance5.Size = UDim2.new(1, -145, 0, 38)
+  instance5.Position = UDim2.new(0, 20, 0, 198)
+  instance5.BackgroundColor3 = Color3.fromRGB(11, 27, 48)
+  instance5.BorderSizePixel = 0
+  instance5.ClearTextOnFocus = false
+  instance5.PlaceholderText = "Paste your 24-hour key here"
+  instance5.PlaceholderColor3 = Color3.fromRGB(107, 139, 169)
+  instance5.Text = ""
+  instance5.TextColor3 = Color3.fromRGB(56, 189, 248)
+  instance5.Font = Enum.Font.Gotham
+  instance5.TextSize = 12
+
+  Instance.new("UICorner", instance5).CornerRadius = UDim.new(0, 7)
+
+  instance6 = Instance.new("TextButton", window)
+  instance6.Size = UDim2.new(0, 100, 0, 38)
+  instance6.Position = UDim2.new(1, -120, 0, 198)
+  instance6.BackgroundColor3 = Color3.fromRGB(37, 139, 204)
+  instance6.Text = "VERIFY"
+  instance6.Font = Enum.Font.GothamBold
+  instance6.TextSize = 12
+  instance6.TextColor3 = Color3.fromRGB(255, 255, 255)
+  instance6.AutoButtonColor = false
+
+  Instance.new("UICorner", instance6).CornerRadius = UDim.new(0, 7)
+
+  instance7 = Instance.new("TextButton", window)
+  instance7.Size = UDim2.new(0.5, -26, 0, 36)
+  instance7.Position = UDim2.new(0, 20, 0, 248)
+  instance7.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+  instance7.Text = "💬 DISCORD"
+  instance7.Font = Enum.Font.GothamBold
+  instance7.TextSize = 11
+  instance7.TextColor3 = Color3.fromRGB(255, 255, 255)
+  instance7.AutoButtonColor = false
+
+  Instance.new("UICorner", instance7).CornerRadius = UDim.new(0, 7)
+
+  instance8 = Instance.new("TextButton", window)
+  instance8.Size = UDim2.new(0.5, -26, 0, 36)
+  instance8.Position = UDim2.new(0.5, 6, 0, 248)
+  instance8.BackgroundColor3 = Color3.fromRGB(18, 65, 94)
+  instance8.Text = "🔑 GET DAILY KEY"
+  instance8.Font = Enum.Font.GothamBold
+  instance8.TextSize = 11
+  instance8.TextColor3 = Color3.fromRGB(220, 247, 255)
+  instance8.AutoButtonColor = false
+
+  Instance.new("UICorner", instance8).CornerRadius = UDim.new(0, 7)
+
+  instance9 = Instance.new("TextButton", window)
+  instance9.Size = UDim2.new(1, -40, 0, 42)
+  instance9.Position = UDim2.new(0, 20, 0, 298)
+  instance9.BackgroundColor3 = Color3.fromRGB(31, 118, 92)
+  instance9.Text = "🚀 EXECUTE SCRIPT"
+  instance9.Font = Enum.Font.GothamBold
+  instance9.TextSize = 13
+  instance9.TextColor3 = Color3.fromRGB(226, 255, 239)
+  instance9.AutoButtonColor = false
+  instance9.Visible = false
+
+  Instance.new("UICorner", instance9).CornerRadius = UDim.new(0, 8)
+
+  local instance22 = Instance.new("TextLabel", window)
+  instance22.Size = UDim2.new(1, -40, 0, 22)
+  instance22.Position = UDim2.new(0, 20, 0, 365)
+  instance22.BackgroundTransparency = 1
+  instance22.Text = "FourHub Subscription System • 2026"
+  instance22.Font = Enum.Font.Gotham
+  instance22.TextSize = 10
+  instance22.TextXAlignment = Enum.TextXAlignment.Center
+  instance22.TextColor3 = Color3.fromRGB(91, 124, 153)
+
+  instance10 = Instance.new("Frame", window)
+  instance10.Size = UDim2.new(1, 0, 1, 0)
+  instance10.Position = UDim2.new(0, 0, 0, 0)
+  instance10.BackgroundColor3 = Color3.fromRGB(7, 17, 34)
+  instance10.ZIndex = 10
+
+  Instance.new("UICorner", instance10).CornerRadius = UDim.new(0, 14)
+
+  instance11 = Instance.new("ImageLabel", instance10)
+  instance11.Size = UDim2.new(0, 64, 0, 64)
+  instance11.Position = UDim2.new(0.5, -32, 0.5, -45)
+  instance11.BackgroundTransparency = 1
+  instance11.Image = v2.Logo
+  instance11.ZIndex = 11
+
+  Instance.new("UICorner", instance11).CornerRadius = UDim.new(1, 0)
+
+  instance12 = Instance.new("TextLabel", instance10)
+  instance12.Size = UDim2.new(1, 0, 0, 30)
+  instance12.Position = UDim2.new(0, 0, 0.5, 30)
+  instance12.BackgroundTransparency = 1
+  instance12.Text = "Connecting to FourHub..."
+  instance12.Font = Enum.Font.GothamBold
+  instance12.TextSize = 13
+  instance12.TextColor3 = Color3.fromRGB(139, 225, 255)
+  instance12.ZIndex = 11
+
+  tweenService:Create(
+    instance11, TweenInfo.new(1.8, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+    { Rotation = 360 }
+  ):Play()
+
+  v39 = false
+  position = nil
+  position2 = nil
+
+  window.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+      or input.UserInputType == Enum.UserInputType.Touch then
+      v39 = true
+      position = input.Position
+      position2 = window.Position
+
+      input.Changed:Connect(function()
+        if input.UserInputState == Enum.UserInputState.End then
+          v39 = false
+        end
+      end)
+    end
+  end)
+
+  function f10(p7)
+    instance3.Text = "⛔ ACCOUNT BANNED"
+    instance3.TextColor3 = Color3.fromRGB(255, 100, 100)
+
+    instance4.Text = p7 or "You are blacklisted from FourHub."
+    instance4.TextColor3 = Color3.fromRGB(255, 120, 120)
+
+    instance2.Text = "❌ Access Terminated: " .. (p7 or "Banned.")
+    instance2.TextColor3 = Color3.fromRGB(255, 90, 90)
+
+    instance5.Visible = false
+    instance6.Visible = false
+    instance8.Visible = false
+    instance9.Visible = false
+
+    instance7.Size = UDim2.new(1, -40, 0, 38)
+    instance7.Position = UDim2.new(0, 20, 0, 210)
+    instance7.Text = "💬 APPEAL ON DISCORD"
+  end
+
+  function f11()
+    local v42 = f9()
+
+    if v42.granted then
+      instance3.Text = "⭐ " .. string.upper(tostring(v42.plan or "Active")) .. " ACCESS"
+
+      instance4.Text = v42.source == "premium"
+          and f5({ lifetime = v42.lifetime, expiresAt = v42.expiresAt })
+        or tostring(v42.remainingFormatted or "Key active for 24h")
+
+      instance3.TextColor3 = Color3.fromRGB(139, 255, 194)
+
+      instance2.Text = "✅ Access verified for " .. localPlayer.DisplayName .. "."
+      instance2.TextColor3 = Color3.fromRGB(139, 255, 194)
+
+      instance5.Visible = false
+      instance6.Visible = false
+      instance7.Visible = false
+      instance8.Visible = false
+      instance9.Visible = true
+    else
+      instance3.Text = "🔒 ACCESS REQUIRED"
+      instance4.Text = "No active subscription for @" .. localPlayer.Name
+      instance3.TextColor3 = Color3.fromRGB(255, 190, 122)
+
+      instance2.Text = "💡 Complete checkpoint to get a key for this account."
+      instance2.TextColor3 = Color3.fromRGB(255, 190, 122)
+
+      instance5.Visible = true
+      instance6.Visible = true
+      instance7.Visible = true
+      instance8.Visible = true
+      instance9.Visible = false
+    end
+  end
+
+  userInputService.InputChanged:Connect(function(input2)
+    if v39
+      and (input2.UserInputType == Enum.UserInputType.MouseMovement
+        or input2.UserInputType == Enum.UserInputType.Touch) then
+      local v43 = input2.Position - position
+
+      window.Position = UDim2.new(
+        position2.X.Scale, position2.X.Offset + v43.X, position2.Y.Scale,
+        position2.Y.Offset + v43.Y
+      )
+    end
+  end)
+
+  v40 = false
+
+  function f12()
+    if v40 then
+      return
+    end
+
+    v40 = true
+
+    instance9.Active = false
+    instance9.Text = "⏳ LOADING SCRIPT..."
+
+    instance2.Text = "⚙️ Executing script..."
+    instance2.TextColor3 = Color3.fromRGB(139, 255, 194)
+
+    task.spawn(function()
+      local v44, v45 = f8(v2.ScriptUrl)
+
+      if not v44 then
+        instance2.Text = "❌ Load failed: " .. tostring(v45)
+        instance2.TextColor3 = Color3.fromRGB(255, 133, 151)
+
+        instance9.Active = true
+        instance9.Text = "🔁 RETRY SCRIPT"
+
+        v40 = false
+        return
+      end
+
+      instance2.Text = "✅ Script loaded successfully."
+      instance9.Text = "✅ SCRIPT ACTIVE"
+      task.wait(1)
+      fourHubLoader2:Destroy()
+    end)
+  end
+
+  v41 = false
+
+  instance6.MouseButton1Click:Connect(function()
+    if v41 then
+      return
+    end
+
+    local gsub2 = instance5.Text:gsub("%s+", "")
+
+    if gsub2 == "" then
+      instance2.Text = "⚠️ Please enter a key."
+      instance2.TextColor3 = Color3.fromRGB(255, 133, 151)
+      return
+    end
+
+    v41 = true
+    instance6.Text = "..."
+
+    instance2.Text = "🔎 Validating with server..."
+    instance2.TextColor3 = Color3.fromRGB(139, 225, 255)
+
+    task.spawn(function()
+      local v46, v47, v48 = f7(gsub2)
+
+      if v46 then
+        instance2.Text = "✅ " .. (v47 or "Verified!")
+        instance2.TextColor3 = Color3.fromRGB(139, 255, 194)
+
+        task.wait(0.5)
+        f11()
+      elseif v48 and v48.blacklisted then
+        f10(v47)
+      else
+        instance2.Text = "❌ " .. (v47 or "Invalid Key for this account")
+        instance2.TextColor3 = Color3.fromRGB(255, 133, 151)
+      end
+
+      instance6.Text = "VERIFY"
+      v41 = false
+    end)
+  end)
+
+  instance5.FocusLost:Connect(function(p8)
+    if p8 then
+      instance6:Activate()
+    end
+  end)
+
+  instance8.MouseButton1Click:Connect(function()
+    instance8.Text = "⏳ Generating..."
+
+    task.spawn(function()
+      local v49, v50 = pcall(function()
+        return game:HttpGet(v2.ApiUrl .. "/api/get-portal?hwid=" .. v1)
+      end)
+
+      local v51 = v49 and v50
+      local jsonDecode2
+
+      if v51 then
+        jsonDecode2 = nil
+        pcall(function() jsonDecode2 = httpService:JSONDecode(v50) end)
+
+        if jsonDecode2 and jsonDecode2.url then
+          if setclipboard then
+            setclipboard(jsonDecode2.url)
+            instance2.Text = "🔑 Protected link copied for " .. localPlayer.DisplayName .. "!"
+          else
+            instance2.Text = "🔑 Link: " .. jsonDecode2.url
+          end
+        else
+          local v52 = v2.ApiUrl .. "/api/hub?hwid=" .. v1
+
+          if setclipboard then
+            setclipboard(v52)
+            instance2.Text = "🔑 Link copied for " .. localPlayer.DisplayName .. "!"
+          else
+            instance2.Text = "🔑 Link: " .. v52
+          end
+        end
+      else
+        local v53 = v2.ApiUrl .. "/api/hub?hwid=" .. v1
+
+        if setclipboard then
+          setclipboard(v53)
+          instance2.Text = "🔑 Link copied for " .. localPlayer.DisplayName .. "!"
+        else
+          instance2.Text = "🔑 Link: " .. v53
+        end
+      end
+
+      task.wait(1.5)
+      instance8.Text = "🔑 GET DAILY KEY"
+    end)
+  end)
+
+  instance7.MouseButton1Click:Connect(function()
+    if setclipboard then
+      setclipboard(v2.DiscordUrl)
+      instance2.Text = "💬 Discord link copied to clipboard!"
+    else
+      instance2.Text = "💬 Link: " .. v2.DiscordUrl
+    end
+  end)
+
+  instance9.MouseButton1Click:Connect(function()
+    if f9().granted then
+      f12()
+    end
+  end)
+
+  task.spawn(function()
+    local v54, v55 = f4()
+
+    for index, value in ipairs({
+      "Initializing FourHub...", "Checking account: @" .. localPlayer.Name .. "...",
+      "Verifying security status...", "Finalizing access...",
+    }) do
+      instance12.Text = value
+      task.wait(0.35)
+    end
+
+    if not v54 then
+      f10(v55)
+    else
+      f11()
+    end
+
+    tweenService:Create(instance10, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+    tweenService:Create(instance11, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
+    tweenService:Create(instance12, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+
+    task.wait(0.5)
+    instance10:Destroy()
+  end)
+
+  return
+end
